@@ -13,6 +13,7 @@ import {
 } from './utils/tournament.js';
 import TournamentSetup from './components/TournamentSetup.jsx';
 import TournamentView from './components/TournamentView.jsx';
+import WelcomeScreen from './components/WelcomeScreen.jsx';
 
 const sorters = {
   name: (a, b) => a.name.localeCompare(b.name, 'et'),
@@ -26,6 +27,7 @@ const sorters = {
 };
 
 export default function App() {
+  const [hasAccess, setHasAccess] = useState(false);
   const [state, setState] = useState(readInitial);
   const [setupDraft, setSetupDraft] = useState(() =>
     state?.groups?.map((group) => ({ ...group, players: [...group.players] })) || [freshGroup()],
@@ -38,6 +40,7 @@ export default function App() {
   const [newGroup, setNewGroup] = useState(() => freshGroup('Grupp 2'));
   const [historyOpen, setHistoryOpen] = useState(false);
   const fileRef = useRef(null);
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
   const isSetup = !state || !state.groups?.[activeIndex]?.rounds?.length;
   const group = state?.groups?.[activeIndex];
@@ -407,6 +410,16 @@ export default function App() {
       ),
     }));
   };
+
+  if (!hasAccess) {
+    return (
+      <WelcomeScreen
+        clientId={googleClientId}
+        onGoogleSuccess={() => setHasAccess(true)}
+        onGuest={() => setHasAccess(true)}
+      />
+    );
+  }
 
   if (isSetup) {
     return (

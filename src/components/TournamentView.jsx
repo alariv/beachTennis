@@ -4,16 +4,15 @@ import {
   Button,
   Divider,
   Grid,
-  IconButton,
   Paper,
   Stack,
   Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import CloudDownloadIcon from '@mui/icons-material/CloudDownload';
-import EditIcon from '@mui/icons-material/Edit';
 import FileUploadIcon from '@mui/icons-material/FileUpload';
 import { colorFor } from '../utils/tournament.js';
+import GroupColorButton from './GroupColorButton.jsx';
 import TournamentHeader from './TournamentHeader.jsx';
 import BackupFileInput from './BackupFileInput.jsx';
 import RoundPanel from './RoundPanel.jsx';
@@ -38,41 +37,12 @@ function GroupTabs({ groups, activeIndex, onSwitch, onColorChange, onAdd }) {
           >
             {group.name} · Voor {group.rounds.length}
           </Button>
-          <IconButton
-            component="label"
-            aria-label={`${group.name} värvi muutmine`}
-            sx={{
-              position: 'relative',
-              width: 34,
-              height: 30,
-              borderRadius: 1,
-              border: '1px solid',
-              borderColor: group.color || colorFor(index),
-              bgcolor: index === activeIndex ? group.color || colorFor(index) : 'transparent',
-              color: index === activeIndex ? '#fff' : group.color || colorFor(index),
-              '&:hover': {
-                bgcolor: index === activeIndex ? group.color || colorFor(index) : 'transparent',
-                filter: 'brightness(0.9)',
-              },
-            }}
-          >
-            <EditIcon fontSize="small" />
-            <input
-              type="color"
-              aria-label={`${group.name} värv`}
-              value={group.color || colorFor(index)}
-              onChange={(event) => onColorChange(index, event.target.value)}
-              style={{
-                position: 'absolute',
-                inset: 0,
-                width: '100%',
-                height: '100%',
-                padding: 0,
-                opacity: 0,
-                cursor: 'pointer',
-              }}
-            />
-          </IconButton>
+          <GroupColorButton
+            name={group.name}
+            color={group.color || colorFor(index)}
+            active={index === activeIndex}
+            onChange={(color) => onColorChange(index, color)}
+          />
         </Stack>
       ))}
       <Button size="small" startIcon={<AddIcon />} onClick={onAdd}>

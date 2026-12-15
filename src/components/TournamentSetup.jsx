@@ -4,6 +4,7 @@ import GroupsIcon from '@mui/icons-material/Groups';
 import { colorFor } from '../utils/tournament.js';
 import TournamentHeader from './TournamentHeader.jsx';
 import BackupFileInput from './BackupFileInput.jsx';
+import GroupColorButton from './GroupColorButton.jsx';
 
 function GroupSetupCard({ group, index, groupCount, onChange, onRemove }) {
   const changeCourts = (event) => {
@@ -47,13 +48,10 @@ function GroupSetupCard({ group, index, groupCount, onChange, onRemove }) {
           onChange={changeCourts}
         />
         <Chip label={`${group.courts * 4} mängijat`} />
-        <TextField
-          size="small"
-          type="color"
-          label="Grupi värv"
-          value={group.color || colorFor(index)}
-          sx={{ width: 110 }}
-          onChange={(event) => onChange(index, { color: event.target.value })}
+        <GroupColorButton
+          name={group.name}
+          color={group.color || colorFor(index)}
+          onChange={(color) => onChange(index, { color })}
         />
       </Stack>
 
