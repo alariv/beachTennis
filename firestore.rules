@@ -1,0 +1,17 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Everyone may read the shared tournament; only listed editors may write it.
+    // Replace the example addresses with the real editors' Gmail addresses (lowercase)
+    // and keep the list in sync with VITE_ALLOWED_EMAILS.
+    match /tournaments/current {
+      allow read: if true;
+      allow write: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['editor1@gmail.com', 'editor2@gmail.com']
+        && request.resource.data.keys().hasOnly(['data', 'updatedAt', 'updatedBy'])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 900000;
+    }
+  }
+}

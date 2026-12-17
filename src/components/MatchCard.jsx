@@ -7,6 +7,7 @@ export default function MatchCard({
   roundNo,
   completed,
   historic,
+  readOnly,
   onChangeScore,
   onChooseWinner,
 }) {
@@ -80,7 +81,7 @@ export default function MatchCard({
               type="number"
               placeholder={teamIndex === 0 ? 'A' : 'B'}
               value={score}
-              disabled={completed && !historic}
+              disabled={readOnly || (completed && !historic)}
               inputProps={{
                 min: 0,
                 max: 99,
@@ -101,7 +102,7 @@ export default function MatchCard({
               fullWidth
               size="small"
               variant={match.winner === teamIndex ? 'contained' : 'outlined'}
-              disabled={historic || completed}
+              disabled={readOnly || historic || completed}
               onClick={() => onChooseWinner(index, teamIndex)}
             >
               Paar {teamIndex === 0 ? 'A' : 'B'} võitis

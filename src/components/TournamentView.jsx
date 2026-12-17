@@ -19,7 +19,7 @@ import RoundPanel from './RoundPanel.jsx';
 import Leaderboard from './Leaderboard.jsx';
 import AddGroupDialog from './AddGroupDialog.jsx';
 
-function GroupTabs({ groups, activeIndex, onSwitch, onColorChange, onAdd }) {
+function GroupTabs({ groups, activeIndex, readOnly, onSwitch, onColorChange, onAdd }) {
   return (
     <Stack direction="row" gap={1} alignItems="center" flexWrap="wrap" mb={2}>
       {groups.map((group, index) => (
@@ -37,17 +37,21 @@ function GroupTabs({ groups, activeIndex, onSwitch, onColorChange, onAdd }) {
           >
             {group.name} · Voor {group.rounds.length}
           </Button>
-          <GroupColorButton
-            name={group.name}
-            color={group.color || colorFor(index)}
-            active={index === activeIndex}
-            onChange={(color) => onColorChange(index, color)}
-          />
+          {!readOnly && (
+            <GroupColorButton
+              name={group.name}
+              color={group.color || colorFor(index)}
+              active={index === activeIndex}
+              onChange={(color) => onColorChange(index, color)}
+            />
+          )}
         </Stack>
       ))}
-      <Button size="small" startIcon={<AddIcon />} onClick={onAdd}>
-        Lisa grupp
-      </Button>
+      {!readOnly && (
+        <Button size="small" startIcon={<AddIcon />} onClick={onAdd}>
+          Lisa grupp
+        </Button>
+      )}
     </Stack>
   );
 }
@@ -98,7 +102,7 @@ function FinalPodium({ rows }) {
   );
 }
 
-function DataBackupPanel({ onExport, onRestore }) {
+function DataBackupPanel({ readOnly, onExport, onRestore }) {
   return (
     <Paper sx={{ p: 2 }}>
       <Typography variant="h6" fontWeight={800} mb={1}>
@@ -108,19 +112,25 @@ function DataBackupPanel({ onExport, onRestore }) {
         <Button variant="outlined" startIcon={<CloudDownloadIcon />} onClick={onExport}>
           Ekspordi varukoopia
         </Button>
-        <Button variant="outlined" startIcon={<FileUploadIcon />} onClick={onRestore}>
-          Taasta varukoopia
-        </Button>
+        {!readOnly && (
+          <Button variant="outlined" startIcon={<FileUploadIcon />} onClick={onRestore}>
+            Taasta varukoopia
+          </Button>
+        )}
       </Stack>
       <Divider sx={{ my: 2 }} />
       <Typography variant="body2" color="text.secondary">
-        Andmed salvestatakse selles brauseris automaatselt. Firebase'i ühendame järgmises etapis.
+        Turniiri andmed on jagatud: muudatused salvestatakse automaatselt ja kõik näevad neid reaalajas.
       </Typography>
     </Paper>
   );
 }
 
 export default function TournamentView({
+  user,
+  readOnly,
+  dataError,
+  onSignOut,
   state,
   group,
   activeIndex,
@@ -166,6 +176,10 @@ export default function TournamentView({
   return (
     <>
       <TournamentHeader
+        readOnly={readOnly}
+        dataError={dataError}
+        user={user}
+        onSignOut={onSignOut}
         onExport={onExportBackup}
         onRestore={onRestore}
         onNewTournament={onNewTournament}
@@ -174,6 +188,7 @@ export default function TournamentView({
         <GroupTabs
           groups={state.groups}
           activeIndex={activeIndex}
+          readOnly={readOnly}
           onSwitch={onSwitchGroup}
           onColorChange={onGroupColorChange}
           onAdd={onOpenAddGroup}
@@ -182,6 +197,7 @@ export default function TournamentView({
         <TournamentStats group={group} roundNo={roundNo} done={done} />
 
         <RoundPanel
+          readOnly={readOnly}
           group={group}
           round={round}
           roundNo={roundNo}
@@ -228,7 +244,7 @@ export default function TournamentView({
             </Paper>
           </Grid>
           <Grid item xs={12} md={4}>
-            <DataBackupPanel onExport={onExportBackup} onRestore={onRestore} />
+            <DataBackupPanel readOnly={readOnly} onExport={onExportBackup} onRestore={onRestore} />
           </Grid>
         </Grid>
       </Box>

@@ -1,19 +1,29 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Box, CircularProgress, Paper, Typography } from '@mui/material';
 import {
-  STORAGE_KEY,
   buildNextRound,
   colorFor,
   completedCount,
   freshGroup,
   makeRoundOne,
-  readInitial,
   standings,
   validateRoundScores,
   download,
 } from './utils/tournament.js';
+import TournamentHeader from './components/TournamentHeader.jsx';
 import TournamentSetup from './components/TournamentSetup.jsx';
 import TournamentView from './components/TournamentView.jsx';
 import WelcomeScreen from './components/WelcomeScreen.jsx';
+import { isEditor, loadGuest, parseAllowedEmails, saveGuest } from './utils/auth.js';
+import {
+  firebaseConfigured,
+  signInWithGoogle,
+  signOutUser,
+  subscribeToAuth,
+} from './utils/firebase.js';
+import { useSharedTournament } from './utils/useSharedTournament.js';
+
+const allowedEmails = parseAllowedEmails(import.meta.env.VITE_ALLOWED_EMAILS);
 
 const sorters = {
   name: (a, b) => a.name.localeCompare(b.name, 'et'),
@@ -27,11 +37,17 @@ const sorters = {
 };
 
 export default function App() {
-  const [hasAccess, setHasAccess] = useState(false);
-  const [state, setState] = useState(readInitial);
-  const [setupDraft, setSetupDraft] = useState(() =>
-    state?.groups?.map((group) => ({ ...group, players: [...group.players] })) || [freshGroup()],
-  );
+  const [user, setUser] = useState(undefined); // undefined = auth still loading
+  const [guest, setGuest] = useState(loadGuest);
+  const [authError, setAuthError] = useState('');
+  const canEdit = isEditor(user, allowedEmails);
+  const {
+    state,
+    setState,
+    loading: dataLoading,
+    error: dataError,
+  } = useSharedTournament({ canEdit, email: user?.email });
+  const [setupDraft, setSetupDraft] = useState(() => [freshGroup()]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [viewingRoundIndex, setViewingRoundIndex] = useState(null);
   const [sortKey, setSortKey] = useState('default');
@@ -40,7 +56,46 @@ export default function App() {
   const [newGroup, setNewGroup] = useState(() => freshGroup('Grupp 2'));
   const [historyOpen, setHistoryOpen] = useState(false);
   const fileRef = useRef(null);
-  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+  const draftSynced = useRef(false);
+
+  useEffect(() => subscribeToAuth(setUser), []);
+
+  // Prefill the setup form once from the shared tournament.
+  useEffect(() => {
+    if (draftSynced.current || !state?.groups) return;
+    draftSynced.current = true;
+    setSetupDraft(state.groups.map((item) => ({ ...item, players: [...item.players] })));
+  }, [state]);
+
+  const handleGoogleSignIn = useCallback(async () => {
+    setAuthError('');
+    try {
+      await signInWithGoogle();
+      saveGuest(false);
+      setGuest(false);
+    } catch (error) {
+      if (error?.code === 'auth/popup-closed-by-user' || error?.code === 'auth/cancelled-popup-request') {
+        return;
+      }
+      setAuthError(
+        error?.code === 'auth/popup-blocked'
+          ? 'Brauser blokeeris sisselogimise akna. Luba hüpikaknad ja proovi uuesti.'
+          : 'Google’i sisselogimine ebaõnnestus. Proovi uuesti.',
+      );
+    }
+  }, []);
+
+  const handleGuest = useCallback(() => {
+    setAuthError('');
+    saveGuest(true);
+    setGuest(true);
+  }, []);
+
+  const handleSignOut = useCallback(async () => {
+    await signOutUser();
+    saveGuest(false);
+    setGuest(false);
+  }, []);
 
   const isSetup = !state || !state.groups?.[activeIndex]?.rounds?.length;
   const group = state?.groups?.[activeIndex];
@@ -52,15 +107,6 @@ export default function App() {
     : [];
   const done = completedCount(round || []);
   const roundNo = historic ? viewingRoundIndex + 1 : group?.rounds.length || 0;
-
-  useEffect(() => {
-    if (!state) return;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (error) {
-      console.warn('Salvestamine ebaõnnestus', error);
-    }
-  }, [state]);
 
   const updateGroup = (update) =>
     setState((previous) => {
@@ -411,19 +457,60 @@ export default function App() {
     }));
   };
 
-  if (!hasAccess) {
+  if (user === undefined || dataLoading) {
+    return (
+      <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>
+        <CircularProgress aria-label="Laen" />
+      </Box>
+    );
+  }
+
+  if (!user && !guest) {
     return (
       <WelcomeScreen
-        clientId={googleClientId}
-        onGoogleSuccess={() => setHasAccess(true)}
-        onGuest={() => setHasAccess(true)}
+        error={
+          authError ||
+          (firebaseConfigured ? '' : 'Firebase’i seadistus puudub (vaata .env.example).')
+        }
+        onGoogleSignIn={handleGoogleSignIn}
+        onGuest={handleGuest}
       />
+    );
+  }
+
+  const readOnly = !canEdit;
+  const notStarted = !state || !state.groups?.some((item) => item.rounds?.length);
+
+  if (readOnly && (notStarted || !group)) {
+    return (
+      <>
+        <TournamentHeader
+          setup
+          readOnly
+          user={user}
+          dataError={dataError}
+          onSignOut={handleSignOut}
+        />
+        <Box component="main" sx={{ maxWidth: 1180, mx: 'auto', p: { xs: 2, sm: 3 } }}>
+          <Paper sx={{ p: 3 }}>
+            <Typography variant="h6" fontWeight={800}>
+              Turniir pole veel alanud
+            </Typography>
+            <Typography color="text.secondary">
+              Korraldaja pole turniiri veel loonud. Leht uueneb automaatselt.
+            </Typography>
+          </Paper>
+        </Box>
+      </>
     );
   }
 
   if (isSetup) {
     return (
       <TournamentSetup
+        user={user}
+        dataError={dataError}
+        onSignOut={handleSignOut}
         groups={setupDraft}
         fileRef={fileRef}
         onChangeGroup={changeSetupGroup}
@@ -444,6 +531,10 @@ export default function App() {
 
   return (
     <TournamentView
+      user={user}
+      readOnly={readOnly}
+      dataError={dataError}
+      onSignOut={handleSignOut}
       state={state}
       group={group}
       activeIndex={activeIndex}
