@@ -1,9 +1,19 @@
-import { AppBar, Box, Button, Stack, Toolbar, Typography } from '@mui/material';
+import { AppBar, Avatar, Box, Button, Stack, Toolbar, Typography } from '@mui/material';
+import LogoutIcon from '@mui/icons-material/Logout';
 import CloudDownloadIcon from '@mui/icons-material/CloudDownload';
 import FileUploadIcon from '@mui/icons-material/FileUpload';
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
 
-export default function TournamentHeader({ setup = false, onExport, onRestore, onNewTournament }) {
+export default function TournamentHeader({
+  setup = false,
+  readOnly = false,
+  dataError = '',
+  user,
+  onSignOut,
+  onExport,
+  onRestore,
+  onNewTournament,
+}) {
   return (
     <AppBar
       position="static"
@@ -29,10 +39,39 @@ export default function TournamentHeader({ setup = false, onExport, onRestore, o
             Turniir
           </Typography>
           <Typography variant="body2" sx={{ color: '#cfddd4' }}>
-            Korraldaja: Hannah Toomjõe
+            Korraldaja: Estonian Beach Tennis Club
           </Typography>
+          {(readOnly || dataError) && (
+            <Typography
+              variant="caption"
+              role={dataError ? 'alert' : 'status'}
+              sx={{ color: dataError ? '#ffb4ab' : '#d8f36a', display: 'block' }}
+            >
+              {dataError || 'Ainult vaatamine'}
+            </Typography>
+          )}
         </Box>
-        <Stack direction="row" spacing={1} flexWrap="wrap">
+        <Stack direction="row" spacing={1} flexWrap="wrap" alignItems="center">
+          <Stack direction="row" spacing={1} alignItems="center" sx={{ pr: 1 }}>
+            <Avatar
+              src={user?.picture || undefined}
+              alt=""
+              imgProps={{ referrerPolicy: 'no-referrer' }}
+              sx={{ width: 32, height: 32 }}
+            >
+              {(user?.name || 'K').charAt(0).toUpperCase()}
+            </Avatar>
+            <Box sx={{ lineHeight: 1.2 }}>
+              <Typography variant="body2" fontWeight={700}>
+                {user?.name || 'Külaline'}
+              </Typography>
+              {user?.email && (
+                <Typography variant="caption" sx={{ color: '#cfddd4' }}>
+                  {user.email}
+                </Typography>
+              )}
+            </Box>
+          </Stack>
           <Button
             color="inherit"
             variant="outlined"
@@ -41,15 +80,17 @@ export default function TournamentHeader({ setup = false, onExport, onRestore, o
           >
             Varukoopia
           </Button>
-          <Button
-            color="inherit"
-            variant="outlined"
-            startIcon={<FileUploadIcon />}
-            onClick={onRestore}
-          >
-            Taasta
-          </Button>
-          {!setup && (
+          {!readOnly && (
+            <Button
+              color="inherit"
+              variant="outlined"
+              startIcon={<FileUploadIcon />}
+              onClick={onRestore}
+            >
+              Taasta
+            </Button>
+          )}
+          {!setup && !readOnly && (
             <Button
               color="inherit"
               variant="outlined"
@@ -59,6 +100,9 @@ export default function TournamentHeader({ setup = false, onExport, onRestore, o
               Uus turniir
             </Button>
           )}
+          <Button color="inherit" variant="outlined" startIcon={<LogoutIcon />} onClick={onSignOut}>
+            {user ? 'Logi välja' : 'Logi sisse'}
+          </Button>
         </Stack>
       </Toolbar>
     </AppBar>

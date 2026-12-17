@@ -14,6 +14,7 @@ import UndoIcon from '@mui/icons-material/Undo';
 import MatchCard from './MatchCard.jsx';
 
 export default function RoundPanel({
+  readOnly,
   group,
   round,
   roundNo,
@@ -46,7 +47,9 @@ export default function RoundPanel({
           <Typography color="text.secondary" variant="body2">
             {historic
               ? `Vaatad ${roundNo}. vooru ajaloolisi tulemusi.`
-              : done === group.courts
+              : readOnly
+                ? `${done}/${group.courts} tulemust sisestatud.`
+                : done === group.courts
                 ? 'Kõik tulemused on sisestatud. Võid järgmise vooru loosida.'
                 : `Sisesta ${group.courts - done} puuduva väljaku tulemus.`}
           </Typography>
@@ -94,6 +97,7 @@ export default function RoundPanel({
               index={index}
               roundNo={roundNo}
               completed={Boolean(group.completed)}
+              readOnly={readOnly}
               historic={historic}
               onChangeScore={onChangeScore}
               onChooseWinner={onChooseWinner}
@@ -102,6 +106,7 @@ export default function RoundPanel({
         ))}
       </Grid>
 
+      {!readOnly && (
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         justifyContent="space-between"
@@ -134,6 +139,7 @@ export default function RoundPanel({
           </Button>
         </Stack>
       </Stack>
+      )}
     </Paper>
   );
 }

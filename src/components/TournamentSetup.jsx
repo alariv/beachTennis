@@ -74,6 +74,9 @@ function GroupSetupCard({ group, index, groupCount, onChange, onRemove }) {
 }
 
 export default function TournamentSetup({
+  user,
+  dataError,
+  onSignOut,
   groups,
   fileRef,
   onChangeGroup,
@@ -88,6 +91,9 @@ export default function TournamentSetup({
   return (
     <>
       <TournamentHeader
+        user={user}
+        dataError={dataError}
+        onSignOut={onSignOut}
         setup
         onExport={onExport}
         onRestore={onRestore}

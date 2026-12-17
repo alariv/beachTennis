@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from 'react';
 import {
   Box,
   Button,
@@ -11,90 +10,7 @@ import {
 import GoogleIcon from '@mui/icons-material/Google';
 import SportsTennisIcon from '@mui/icons-material/SportsTennis';
 
-const GOOGLE_IDENTITY_SCRIPT = 'https://accounts.google.com/gsi/client';
-
-function GoogleSignIn({ clientId, onSuccess }) {
-  const buttonRef = useRef(null);
-  const [message, setMessage] = useState('');
-
-  useEffect(() => {
-    if (!clientId || !buttonRef.current) return undefined;
-
-    let cancelled = false;
-    const renderGoogleButton = () => {
-      if (cancelled || !window.google?.accounts?.id || !buttonRef.current) return;
-
-      window.google.accounts.id.initialize({
-        client_id: clientId,
-        callback: (response) => {
-          if (response.credential) onSuccess();
-        },
-      });
-      window.google.accounts.id.renderButton(buttonRef.current, {
-        theme: 'outline',
-        size: 'large',
-        text: 'continue_with',
-        shape: 'pill',
-        width: 320,
-        locale: 'et',
-      });
-    };
-
-    const existingScript = document.querySelector(`script[src="${GOOGLE_IDENTITY_SCRIPT}"]`);
-    if (window.google?.accounts?.id) {
-      renderGoogleButton();
-    } else if (existingScript) {
-      existingScript.addEventListener('load', renderGoogleButton, { once: true });
-    } else {
-      const script = document.createElement('script');
-      script.src = GOOGLE_IDENTITY_SCRIPT;
-      script.async = true;
-      script.defer = true;
-      script.onload = renderGoogleButton;
-      script.onerror = () => setMessage('Google’i sisselogimise laadimine ebaõnnestus. Proovi uuesti.');
-      document.head.appendChild(script);
-    }
-
-    return () => {
-      cancelled = true;
-      if (buttonRef.current) buttonRef.current.replaceChildren();
-    };
-  }, [clientId, onSuccess]);
-
-  if (clientId) {
-    return (
-      <>
-        <Box ref={buttonRef} sx={{ minHeight: 44, display: 'flex', justifyContent: 'center' }} />
-        {message && (
-          <Typography role="status" variant="caption" color="error" textAlign="center">
-            {message}
-          </Typography>
-        )}
-      </>
-    );
-  }
-
-  return (
-    <>
-      <Button
-        fullWidth
-        variant="outlined"
-        startIcon={<GoogleIcon />}
-        onClick={() =>
-          setMessage('Google’i sisselogimise lubamiseks lisa projekti VITE_GOOGLE_CLIENT_ID.')
-        }
-        sx={{ py: 1.25, borderColor: '#cbd4ce', color: '#202a26' }}
-      >
-        Jätka Google’iga
-      </Button>
-      <Typography role="status" variant="caption" color="text.secondary" textAlign="center">
-        {message || 'Google’i konto sisselogimine vajab OAuth kliendi seadistamist.'}
-      </Typography>
-    </>
-  );
-}
-
-export default function WelcomeScreen({ clientId, onGoogleSuccess, onGuest }) {
+export default function WelcomeScreen({ error, onGoogleSignIn, onGuest }) {
   return (
     <Box
       component="main"
@@ -131,12 +47,25 @@ export default function WelcomeScreen({ clientId, onGoogleSuccess, onGuest }) {
                 Tere tulemast!
               </Typography>
               <Typography color="text.secondary" sx={{ mt: 1 }}>
-                Logi sisse Google’iga või vaata rakendust külalisena.
+                Kõik näevad turniiri tulemusi. Muuta saavad ainult korraldajad, kes on Google’iga sisse loginud.
               </Typography>
             </Box>
 
             <Stack width="100%" spacing={1.5} sx={{ pt: 1 }}>
-              <GoogleSignIn clientId={clientId} onSuccess={onGoogleSuccess} />
+              <Button
+                fullWidth
+                variant="outlined"
+                startIcon={<GoogleIcon />}
+                onClick={onGoogleSignIn}
+                sx={{ py: 1.25, borderColor: '#cbd4ce', color: '#202a26' }}
+              >
+                Korraldaja: logi sisse Google’iga
+              </Button>
+              {error && (
+                <Typography role="alert" variant="caption" color="error" textAlign="center">
+                  {error}
+                </Typography>
+              )}
               <Divider>
                 <Typography variant="caption" color="text.secondary">
                   VÕI

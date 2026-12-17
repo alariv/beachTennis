@@ -20,17 +20,17 @@ The production files are generated in `dist/`.
 
 ## Existing tournament data
 
-Tournament data remains in localStorage under `rannatennis-turniir-v2`, with a migration reader for `rannatennis-turniir-v1`. JSON backup export and restore are also available.
+## Shared data (Firebase)
 
-Firebase has not been connected.
+The tournament is stored in Firestore (`tournaments/current`) and synced live. Everyone can view it. Only the editors listed in `firestore.rules` can change it, and Firestore enforces this on the server.
 
-## Google sign-in
+Setup:
 
-Google sign-in uses Google Identity Services and requires a web OAuth client ID.
+1. Create a Firebase project, enable **Authentication → Google**, and create a **Firestore** database.
+2. Register a Web app and copy `.env.example` to `.env.local`, filling in the Firebase config values and `VITE_ALLOWED_EMAILS`.
+3. Put the editors' Gmail addresses in `firestore.rules` (and keep `VITE_ALLOWED_EMAILS` in sync), then paste the file into Firestore → Rules and publish.
+4. For a deployed site, add its domain under Authentication → Settings → Authorized domains.
 
-1. Create a **Web application** OAuth client in the [Google Cloud Console](https://console.cloud.google.com/auth/clients).
-2. Add `http://localhost` and `http://localhost:5173` as authorized JavaScript origins.
-3. Copy `.env.example` to `.env.local` and set `VITE_GOOGLE_CLIENT_ID` to the client ID.
-4. Restart the Vite development server.
+Sign-in uses the Firebase Google popup, so no separate OAuth client or JavaScript origins are needed. Tournament data from the old localStorage key (`rannatennis-turniir-v2`) is uploaded once, the first time an editor opens the app while the shared document is empty. JSON backup export and restore are still available.
 
-Add the deployed site origin to the OAuth client before using Google sign-in in production. The OAuth client ID is public browser configuration; do not put a client secret in this app.
+`VITE_ALLOWED_EMAILS` only decides which buttons are shown. The Firestore rules are the real access control.
